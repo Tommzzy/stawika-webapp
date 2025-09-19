@@ -40,7 +40,7 @@ export default function EnhancedDashboard({ user, onLogout, onKYC }: DashboardPr
   // Mock data for lending platform
   const loanData = {
     availableAmount: 50000,
-    creditScore: 720,
+    loanlimit: 720,
     activeLoan: {
       amount: 15000,
       remaining: 8500,
@@ -124,7 +124,7 @@ export default function EnhancedDashboard({ user, onLogout, onKYC }: DashboardPr
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-blue-100">Available Credit</p>
+                      <p className="text-blue-100">Loan Balance</p>
                       <p className="text-3xl font-bold">KSh {loanData.availableAmount.toLocaleString()}</p>
                     </div>
                     <Wallet className="h-8 w-8 text-blue-200" />
@@ -136,7 +136,7 @@ export default function EnhancedDashboard({ user, onLogout, onKYC }: DashboardPr
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-orange-100">Credit Score</p>
+                      <p className="text-orange-100">Loan Limit</p>
                       <p className="text-3xl font-bold">{loanData.creditScore}</p>
                     </div>
                     <TrendingUp className="h-8 w-8 text-orange-200" />

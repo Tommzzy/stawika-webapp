@@ -185,7 +185,7 @@ export default function ModernDashboard() {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-blue-100 text-sm font-medium">Available Credit</p>
+                      <p className="text-blue-100 text-sm font-medium">Loan Balance</p>
                       <p className="text-3xl font-bold">KSh {loanData.availableAmount.toLocaleString()}</p>
                       <p className="text-blue-200 text-sm">of KSh {loanData.creditLimit.toLocaleString()}</p>
                     </div>
@@ -201,7 +201,7 @@ export default function ModernDashboard() {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-white/80 text-sm font-medium">Credit Score</p>
+                      <p className="text-white/80 text-sm font-medium">Loan Limit</p>
                       <p className="text-3xl font-bold">{loanData.creditScore}</p>
                       <p className="text-white/70 text-sm">Excellent</p>
                     </div>
