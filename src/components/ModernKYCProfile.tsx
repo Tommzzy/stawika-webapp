@@ -6,14 +6,14 @@ import { Label } from './ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Textarea } from './ui/textarea';
-import { ArrowLeft, Shield, CheckCircle, Upload, User, FileText, MapPin, Briefcase } from 'lucide-react';
+import { ArrowLeft, Shield, CheckCircle, Upload, User, FileText, MapPin, Briefcase, Users } from 'lucide-react';
 import StawikaLogo from './StawikaLogo';
 
 export default function ModernKYCProfile() {
   const { navigateTo, user, setUser } = useApp();
   const [currentStep, setCurrentStep] = useState(1);
-  const totalSteps = 3;
-  
+  const totalSteps = 4;
+
   const [formData, setFormData] = useState({
     // Personal Information
     idNumber: '',
@@ -21,7 +21,7 @@ export default function ModernKYCProfile() {
     gender: '',
     maritalStatus: '',
     nationality: 'Kenyan',
-    
+
     // Address Information
     county: '',
     subCounty: '',
@@ -29,7 +29,7 @@ export default function ModernKYCProfile() {
     location: '',
     subLocation: '',
     village: '',
-    
+
     // Employment Information
     employmentStatus: '',
     employerName: '',
@@ -37,19 +37,19 @@ export default function ModernKYCProfile() {
     workLocation: '',
     monthlyIncome: '',
     employmentDuration: '',
-    
+
     // Next of Kin
     nextOfKinName: '',
     nextOfKinRelation: '',
     nextOfKinPhone: '',
     nextOfKinLocation: '',
-    
+
     // Referee 1
     referee1Name: '',
     referee1Phone: '',
     referee1Relation: '',
     referee1Location: '',
-    
+
     // Referee 2
     referee2Name: '',
     referee2Phone: '',
@@ -78,17 +78,17 @@ export default function ModernKYCProfile() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     console.log('KYC Profile submitted:', formData);
-    
+
     // Update user verification status
     if (user) {
       setUser({ ...user, isVerified: true });
     }
-    
+
     navigateTo('dashboard');
   };
 
-  const stepIcons = [User, MapPin, Briefcase];
-  const stepTitles = ['Personal Details', 'Address & Contacts', 'Employment Info'];
+  const stepIcons = [User, MapPin, Briefcase, Users];
+  const stepTitles = ['Personal Details', 'Address Info', 'Employment Info', 'Contacts'];
 
   return (
     <div className="min-h-screen py-8 px-6">
@@ -105,15 +105,14 @@ export default function ModernKYCProfile() {
         {/* Progress Indicator */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
-            {[1, 2, 3].map((step) => {
+            {[1, 2, 3, 4].map((step) => {
               const Icon = stepIcons[step - 1];
               return (
                 <div key={step} className="flex items-center space-x-2">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300 ${
-                    step <= currentStep 
-                      ? 'bg-gradient-to-br from-accent to-orange-600 text-white shadow-lg' 
-                      : 'bg-gray-200 text-gray-400'
-                  }`}>
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300 ${step <= currentStep
+                    ? 'bg-gradient-to-br from-accent to-orange-600 text-white shadow-lg'
+                    : 'bg-gray-200 text-gray-400'
+                    }`}>
                     {step < currentStep ? (
                       <CheckCircle className="w-6 h-6" />
                     ) : (
@@ -125,18 +124,17 @@ export default function ModernKYCProfile() {
                       {stepTitles[step - 1]}
                     </p>
                   </div>
-                  {step < 3 && (
-                    <div className={`hidden lg:block w-24 h-1 rounded-full ml-4 ${
-                      step < currentStep ? 'bg-gradient-to-r from-accent to-orange-600' : 'bg-gray-200'
-                    }`} />
+                  {step < 4 && (
+                    <div className={`hidden lg:block w-24 h-1 rounded-full ml-4 ${step < currentStep ? 'bg-gradient-to-r from-accent to-orange-600' : 'bg-gray-200'
+                      }`} />
                   )}
                 </div>
               );
             })}
           </div>
-          
+
           <div className="w-full bg-gray-200 rounded-full h-3">
-            <div 
+            <div
               className="bg-gradient-to-r from-accent to-orange-600 h-3 rounded-full transition-all duration-500"
               style={{ width: `${(currentStep / totalSteps) * 100}%` }}
             />
@@ -187,7 +185,7 @@ export default function ModernKYCProfile() {
                     <Label htmlFor="gender" className="text-primary font-semibold">
                       Gender *
                     </Label>
-                    <Select value={formData.gender} onValueChange={(value) => handleInputChange('gender', value)}>
+                    <Select value={formData.gender} onValueChange={(value: string) => handleInputChange('gender', value)}>
                       <SelectTrigger className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent">
                         <SelectValue placeholder="Select gender" />
                       </SelectTrigger>
@@ -203,7 +201,7 @@ export default function ModernKYCProfile() {
                     <Label htmlFor="maritalStatus" className="text-primary font-semibold">
                       Marital Status *
                     </Label>
-                    <Select value={formData.maritalStatus} onValueChange={(value) => handleInputChange('maritalStatus', value)}>
+                    <Select value={formData.maritalStatus} onValueChange={(value: string) => handleInputChange('maritalStatus', value)}>
                       <SelectTrigger className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent">
                         <SelectValue placeholder="Select status" />
                       </SelectTrigger>
@@ -220,17 +218,16 @@ export default function ModernKYCProfile() {
             </Card>
           )}
 
-          {/* Step 2: Address & Contacts */}
+          {/* Step 2: Address Information */}
           {currentStep === 2 && (
             <Card className="glass-card border-0 shadow-xl">
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2 text-primary">
                   <MapPin className="h-6 w-6 text-accent" />
-                  <span>Address & Contact Information</span>
+                  <span>Address Information</span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-8 p-8">
-                {/* Address Section */}
                 <div className="space-y-6">
                   <h3 className="text-lg font-semibold text-primary flex items-center space-x-2">
                     <MapPin className="w-5 h-5" />
@@ -275,44 +272,6 @@ export default function ModernKYCProfile() {
                     />
                   </div>
                 </div>
-
-                {/* Next of Kin Section */}
-                <div className="space-y-6">
-                  <h3 className="text-lg font-semibold text-primary flex items-center space-x-2">
-                    <User className="w-5 h-5" />
-                    <span>Next of Kin</span>
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <Input
-                      placeholder="Full Name *"
-                      value={formData.nextOfKinName}
-                      onChange={(e) => handleInputChange('nextOfKinName', e.target.value)}
-                      required
-                      className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent"
-                    />
-                    <Input
-                      placeholder="Phone Number *"
-                      value={formData.nextOfKinPhone}
-                      onChange={(e) => handleInputChange('nextOfKinPhone', e.target.value)}
-                      required
-                      className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent"
-                    />
-                    <Input
-                      placeholder="Relationship *"
-                      value={formData.nextOfKinRelation}
-                      onChange={(e) => handleInputChange('nextOfKinRelation', e.target.value)}
-                      required
-                      className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent"
-                    />
-                    <Input
-                      placeholder="Location *"
-                      value={formData.nextOfKinLocation}
-                      onChange={(e) => handleInputChange('nextOfKinLocation', e.target.value)}
-                      required
-                      className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent"
-                    />
-                  </div>
-                </div>
               </CardContent>
             </Card>
           )}
@@ -330,7 +289,7 @@ export default function ModernKYCProfile() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label className="text-primary font-semibold">Employment Status *</Label>
-                    <Select value={formData.employmentStatus} onValueChange={(value) => handleInputChange('employmentStatus', value)}>
+                    <Select value={formData.employmentStatus} onValueChange={(value: string) => handleInputChange('employmentStatus', value)}>
                       <SelectTrigger className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent">
                         <SelectValue placeholder="Select status" />
                       </SelectTrigger>
@@ -382,7 +341,7 @@ export default function ModernKYCProfile() {
                     <FileText className="w-5 h-5" />
                     <span>References</span>
                   </h3>
-                  
+
                   {/* Referee 1 */}
                   <div className="space-y-4">
                     <h4 className="font-medium text-muted-foreground">Referee 1</h4>
@@ -423,6 +382,68 @@ export default function ModernKYCProfile() {
                         className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent"
                       />
                     </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Step 4: Contacts */}
+          {currentStep === 4 && (
+            <Card className="glass-card border-0 shadow-xl">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2 text-primary">
+                  <Users className="h-6 w-6 text-accent" />
+                  <span>Contact Information</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-8 p-8">
+                {/* Next of Kin Section */}
+                <div className="space-y-6">
+                  <h3 className="text-lg font-semibold text-primary flex items-center space-x-2">
+                    <User className="w-5 h-5" />
+                    <span>Next of Kin</span>
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Input
+                      placeholder="Full Name *"
+                      value={formData.nextOfKinName}
+                      onChange={(e) => handleInputChange('nextOfKinName', e.target.value)}
+                      required
+                      className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent"
+                    />
+                    <Input
+                      placeholder="Phone Number *"
+                      value={formData.nextOfKinPhone}
+                      onChange={(e) => handleInputChange('nextOfKinPhone', e.target.value)}
+                      required
+                      className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent"
+                    />
+                    <div className="space-y-2">
+                      <Label htmlFor="nextOfKinRelation" className="text-primary font-semibold">
+                        Relationship *
+                      </Label>
+                      <Select value={formData.nextOfKinRelation} onValueChange={(value: string) => handleInputChange('nextOfKinRelation', value)}>
+                        <SelectTrigger className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent">
+                          <SelectValue placeholder="Select relationship" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="parent">Parent</SelectItem>
+                          <SelectItem value="sibling">Sibling</SelectItem>
+                          <SelectItem value="spouse">Spouse</SelectItem>
+                          <SelectItem value="child">Child</SelectItem>
+                          <SelectItem value="guardian">Guardian</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Input
+                      placeholder="Location *"
+                      value={formData.nextOfKinLocation}
+                      onChange={(e) => handleInputChange('nextOfKinLocation', e.target.value)}
+                      required
+                      className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent"
+                    />
                   </div>
                 </div>
               </CardContent>

@@ -5,14 +5,14 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
 import { Progress } from './ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { 
-  CreditCard, 
-  DollarSign, 
-  TrendingUp, 
-  Clock, 
-  CheckCircle, 
+import {
+  CreditCard,
+  DollarSign,
+  TrendingUp,
+  Clock,
+  CheckCircle,
   AlertCircle,
-  User,
+  User as UserIcon,
   FileText,
   Calendar,
   ArrowUpRight,
@@ -28,10 +28,15 @@ import {
   Activity,
   PlusCircle,
   Eye,
-  BarChart3
+  BarChart3,
+  Edit,
+  Save
 } from 'lucide-react';
 import StawikaLogo from './StawikaLogo';
+import { Label } from './ui/label';
+import { Input } from './ui/input';
 
+// Type Definitions
 interface User {
   id?: string;
   fullName?: string;
@@ -41,12 +46,200 @@ interface User {
   hasPin?: boolean;
 }
 
-export default function ModernDashboard() {
-  const { user, logout, navigateTo } = useApp();
-  const [activeTab, setActiveTab] = useState('overview');
+// Loan Application Component
+function LoanApplicationForm({ setLoanData, setActiveTab, user }: { setLoanData: React.Dispatch<React.SetStateAction<any>>, setActiveTab: (tab: string) => void, user: User | null }) {
+  const [loanAmount, setLoanAmount] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber || '');
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Enhanced mock data for lending platform
-  const loanData = {
+  const handleApply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    // Simulate API call for loan disbursement
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    const amount = parseFloat(loanAmount);
+    if (isNaN(amount) || amount <= 0) {
+      alert("Please enter a valid loan amount.");
+      setIsLoading(false);
+      return;
+    }
+
+    // Update parent state
+    setLoanData((prevData: any) => {
+      const newActiveLoan = {
+        ...prevData.activeLoan,
+        amount: prevData.activeLoan.amount + amount,
+        remaining: prevData.activeLoan.remaining + amount,
+      };
+
+      const newTransaction = {
+        id: Date.now(),
+        type: 'disbursement',
+        amount: amount,
+        date: new Date().toISOString().split('T')[0],
+        description: 'Loan Disbursement',
+        status: 'completed'
+      };
+      
+      return {
+        ...prevData,
+        availableAmount: prevData.availableAmount - amount,
+        activeLoan: newActiveLoan,
+        recentTransactions: [newTransaction, ...prevData.recentTransactions],
+      };
+    });
+
+    setIsLoading(false);
+    alert(`Loan of KSh ${loanAmount} has been disbursed to ${phoneNumber} successfully!`);
+    setLoanAmount('');
+    setActiveTab('overview');
+  };
+
+  return (
+     <Card className="glass-card border-0 shadow-xl">
+      <CardHeader>
+        <CardTitle className="flex items-center space-x-2 text-primary">
+          <span>Apply for a New Loan</span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-8">
+        <form onSubmit={handleApply} className="space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="loanAmount" className="text-primary font-semibold">
+              Loan Amount (KSh)
+            </Label>
+            <Input
+              id="loanAmount"
+              name="loanAmount"
+              type="number"
+              value={loanAmount}
+              onChange={(e) => setLoanAmount(e.target.value)}
+              placeholder="Enter desired amount"
+              required
+              className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="phoneNumber" className="text-primary font-semibold">
+              Phone Number for Disbursement
+            </Label>
+            <Input
+              id="phoneNumber"
+              name="phoneNumber"
+              type="tel"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              placeholder="Enter your M-Pesa number"
+              required
+              className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent"
+            />
+          </div>
+          <Button
+            type="submit"
+            className="w-full h-12 text-lg font-semibold bg-gradient-to-r from-accent to-orange-600 hover:from-orange-600 hover:to-accent shadow-lg glow-effect"
+            disabled={isLoading}
+          >
+            {isLoading ? 'Processing...' : 'Apply and Send to M-Pesa'}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Profile Management Component
+function ProfileManagement({ user, setUser }: { user: User | null, setUser: (user: User | null) => void }) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [profileData, setProfileData] = useState({
+    fullName: user?.fullName || '',
+    email: user?.email || '',
+  });
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setProfileData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSave = () => {
+    if (user) {
+      setUser({ ...user, ...profileData });
+    }
+    setIsEditing(false);
+  };
+
+  const handleCancel = () => {
+    setProfileData({
+      fullName: user?.fullName || '',
+      email: user?.email || '',
+    });
+    setIsEditing(false);
+  };
+
+  return (
+    <Card className="glass-card border-0 shadow-xl">
+      <CardHeader>
+        <div className="flex justify-between items-center">
+          <CardTitle className="flex items-center space-x-2 text-primary">
+            <UserIcon className="h-6 w-6 text-accent" />
+            <span>My Profile</span>
+          </CardTitle>
+          {!isEditing && (
+            <Button variant="outline" onClick={() => setIsEditing(true)}>
+              <Edit className="w-4 h-4 mr-2" />
+              Edit Profile
+            </Button>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent className="p-8 space-y-6">
+        <div className="space-y-4">
+          <div>
+            <Label className="text-sm text-muted-foreground">Full Name</Label>
+            {isEditing ? (
+              <Input name="fullName" value={profileData.fullName} onChange={handleInputChange} className="h-12 text-lg" />
+            ) : (
+              <p className="text-xl font-semibold text-primary">{user?.fullName}</p>
+            )}
+          </div>
+          <div>
+            <Label className="text-sm text-muted-foreground">Phone Number</Label>
+            <p className="text-xl font-semibold text-primary">{user?.phoneNumber} (Not editable)</p>
+          </div>
+          <div>
+            <Label className="text-sm text-muted-foreground">Email Address</Label>
+            {isEditing ? (
+              <Input name="email" value={profileData.email} onChange={handleInputChange} className="h-12 text-lg" />
+            ) : (
+              <p className="text-xl font-semibold text-primary">{user?.email}</p>
+            )}
+          </div>
+        </div>
+        {isEditing && (
+          <div className="flex justify-end space-x-4">
+            <Button variant="ghost" onClick={handleCancel}>Cancel</Button>
+            <Button onClick={handleSave}>
+              <Save className="w-4 h-4 mr-2" />
+              Save Changes
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+
+// Main Dashboard Component
+export default function ModernDashboard() {
+  const { user, logout, navigateTo, setUser } = useApp();
+  const [activeTab, setActiveTab] = useState('overview');
+  const [paymentAmount, setPaymentAmount] = useState('');
+  const [isLoadingPayment, setIsLoadingPayment] = useState(false);
+
+  // Enhanced mock data for lending platform - now in state
+  const [loanData, setLoanData] = useState({
     availableAmount: 75000,
     creditScore: 785,
     creditLimit: 100000,
@@ -64,10 +257,10 @@ export default function ModernDashboard() {
       { id: 3, amount: 8000, status: 'Paid', date: '2023-10-20', duration: '3 months' }
     ],
     recentTransactions: [
-      { id: 1, type: 'payment', amount: 3200, date: '2024-01-02', description: 'Monthly Loan Payment', status: 'completed' },
-      { id: 2, type: 'disbursement', amount: 25000, date: '2023-11-15', description: 'Personal Loan Disbursement', status: 'completed' },
-      { id: 3, type: 'payment', amount: 3200, date: '2023-12-02', description: 'Monthly Loan Payment', status: 'completed' },
-      { id: 4, type: 'fee', amount: 250, date: '2023-11-15', description: 'Processing Fee', status: 'completed' }
+      { id: Date.now() + 1, type: 'payment', amount: 3200, date: '2024-01-02', description: 'Monthly Loan Payment', status: 'completed' },
+      { id: Date.now() + 2, type: 'disbursement', amount: 25000, date: '2023-11-15', description: 'Personal Loan Disbursement', status: 'completed' },
+      { id: Date.now() + 3, type: 'payment', amount: 3200, date: '2023-12-02', description: 'Monthly Loan Payment', status: 'completed' },
+      { id: Date.now() + 4, type: 'fee', amount: 250, date: '2023-11-15', description: 'Processing Fee', status: 'completed' }
     ],
     monthlyStats: {
       totalBorrowed: 48000,
@@ -75,13 +268,54 @@ export default function ModernDashboard() {
       onTimePayments: 12,
       creditScoreImprovement: '+45'
     }
+  });
+
+  const creditScoreBg = loanData.creditScore >= 750 ? 'from-green-500 to-green-600' :
+    loanData.creditScore >= 650 ? 'from-yellow-500 to-yellow-600' : 'from-red-500 to-red-600';
+    
+  const handleStkPush = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoadingPayment(true);
+    
+    await new Promise(resolve => setTimeout(resolve, 1500));
+
+    const amountPaid = parseFloat(paymentAmount);
+    if (isNaN(amountPaid) || amountPaid <= 0) {
+      alert("Please enter a valid payment amount.");
+      setIsLoadingPayment(false);
+      return;
+    }
+
+    // Update state to reflect payment
+    setLoanData(prevData => {
+      const newRemaining = prevData.activeLoan.remaining - amountPaid;
+      const newAvailable = prevData.availableAmount + amountPaid;
+
+      const newTransaction = {
+        id: Date.now(),
+        type: 'payment',
+        amount: amountPaid,
+        date: new Date().toISOString().split('T')[0],
+        description: 'Loan Payment',
+        status: 'completed'
+      };
+
+      return {
+        ...prevData,
+        availableAmount: newAvailable,
+        activeLoan: {
+          ...prevData.activeLoan,
+          remaining: newRemaining,
+        },
+        recentTransactions: [newTransaction, ...prevData.recentTransactions]
+      };
+    });
+
+    setIsLoadingPayment(false);
+    alert(`STK push for KSh ${paymentAmount} initiated successfully!`);
+    setPaymentAmount('');
+    setActiveTab('overview'); // Go back to overview to see updated stats
   };
-
-  const creditScoreColor = loanData.creditScore >= 750 ? 'text-green-600' : 
-                          loanData.creditScore >= 650 ? 'text-yellow-600' : 'text-red-600';
-
-  const creditScoreBg = loanData.creditScore >= 750 ? 'from-green-500 to-green-600' : 
-                       loanData.creditScore >= 650 ? 'from-yellow-500 to-yellow-600' : 'from-red-500 to-red-600';
 
   return (
     <div className="min-h-screen">
@@ -91,7 +325,7 @@ export default function ModernDashboard() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-6">
               <StawikaLogo size="md" textSize="md" />
-              
+
               {user?.isVerified && (
                 <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
                   <CheckCircle className="w-3 h-3 mr-1" />
@@ -109,7 +343,7 @@ export default function ModernDashboard() {
               </Button>
               <div className="flex items-center space-x-3 px-3 py-2 bg-white/20 rounded-lg backdrop-blur-sm">
                 <div className="w-8 h-8 bg-gradient-to-br from-primary to-accent rounded-full flex items-center justify-center">
-                  <User className="w-4 h-4 text-white" />
+                  <UserIcon className="w-4 h-4 text-white" />
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-medium text-primary">{user?.fullName || 'User'}</p>
@@ -140,8 +374,8 @@ export default function ModernDashboard() {
                   </p>
                 </div>
               </div>
-              <Button 
-                onClick={() => navigateTo('kyc')} 
+              <Button
+                onClick={() => navigateTo('kyc')}
                 className="bg-white text-orange-600 hover:bg-gray-100 font-semibold"
               >
                 Complete KYC
@@ -171,14 +405,13 @@ export default function ModernDashboard() {
               Transactions
             </TabsTrigger>
             <TabsTrigger value="profile" className="text-sm font-medium">
-              <User className="w-4 h-4 mr-2" />
+              <UserIcon className="w-4 h-4 mr-2" />
               Profile
             </TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-8">
-            {/* Hero Stats */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {/* Available Credit */}
               <Card className="border-0 bg-gradient-to-br from-blue-600 to-blue-700 text-white shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105">
@@ -252,8 +485,6 @@ export default function ModernDashboard() {
                 </CardContent>
               </Card>
             </div>
-
-            {/* Loan Progress & Quick Actions */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               {/* Loan Progress */}
               <Card className="lg:col-span-2 glass-card border-0 shadow-xl">
@@ -271,12 +502,12 @@ export default function ModernDashboard() {
                         KSh {(loanData.activeLoan.amount - loanData.activeLoan.remaining).toLocaleString()}
                       </span>
                     </div>
-                    <Progress 
-                      value={((loanData.activeLoan.amount - loanData.activeLoan.remaining) / loanData.activeLoan.amount) * 100} 
+                    <Progress
+                      value={((loanData.activeLoan.amount - loanData.activeLoan.remaining) / loanData.activeLoan.amount) * 100}
                       className="h-4 bg-gradient-to-r from-accent to-orange-600"
                     />
                     <div className="flex justify-between text-sm text-muted-foreground">
-                      <span>50% Complete</span>
+                      <span>{Math.round(((loanData.activeLoan.amount - loanData.activeLoan.remaining) / loanData.activeLoan.amount) * 100)}% Complete</span>
                       <span>KSh {loanData.activeLoan.remaining.toLocaleString()} remaining</span>
                     </div>
                   </div>
@@ -303,21 +534,21 @@ export default function ModernDashboard() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <Button className="w-full justify-start bg-gradient-to-r from-accent to-orange-600 hover:from-orange-600 hover:to-accent text-white shadow-lg">
+                  <Button className="w-full justify-start bg-gradient-to-r from-accent to-orange-600 hover:from-orange-600 hover:to-accent text-white shadow-lg" onClick={() => setActiveTab('apply')}>
                     <PlusCircle className="w-4 h-4 mr-2" />
                     Apply for New Loan
                   </Button>
-                  
-                  <Button variant="outline" className="w-full justify-start border-primary/20 hover:bg-primary/5">
+
+                  <Button variant="outline" className="w-full justify-start border-primary/20 hover:bg-primary/5" onClick={() => setActiveTab('loans')}>
                     <CreditCard className="w-4 h-4 mr-2" />
                     Make Payment
                   </Button>
-                  
+
                   <Button variant="outline" className="w-full justify-start border-primary/20 hover:bg-primary/5">
                     <FileText className="w-4 h-4 mr-2" />
                     Download Statement
                   </Button>
-                  
+
                   <Button variant="outline" className="w-full justify-start border-primary/20 hover:bg-primary/5">
                     <Eye className="w-4 h-4 mr-2" />
                     View Loan Details
@@ -325,9 +556,8 @@ export default function ModernDashboard() {
                 </CardContent>
               </Card>
             </div>
-
-            {/* Recent Activity */}
-            <Card className="glass-card border-0 shadow-xl">
+             {/* Recent Activity */}
+             <Card className="glass-card border-0 shadow-xl">
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2 text-primary">
                   <Activity className="h-5 w-5 text-accent" />
@@ -339,10 +569,9 @@ export default function ModernDashboard() {
                   {loanData.recentTransactions.slice(0, 4).map((transaction) => (
                     <div key={transaction.id} className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-gray-50 to-blue-50 hover:from-blue-50 hover:to-orange-50 transition-all duration-300">
                       <div className="flex items-center space-x-4">
-                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                          transaction.type === 'payment' ? 'bg-red-100' :
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${transaction.type === 'payment' ? 'bg-red-100' :
                           transaction.type === 'disbursement' ? 'bg-green-100' : 'bg-orange-100'
-                        }`}>
+                          }`}>
                           {transaction.type === 'payment' ? (
                             <ArrowUpRight className="h-5 w-5 text-red-600" />
                           ) : transaction.type === 'disbursement' ? (
@@ -357,10 +586,9 @@ export default function ModernDashboard() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className={`font-bold text-lg ${
-                          transaction.type === 'payment' ? 'text-red-600' : 
+                        <span className={`font-bold text-lg ${transaction.type === 'payment' ? 'text-red-600' :
                           transaction.type === 'disbursement' ? 'text-green-600' : 'text-orange-600'
-                        }`}>
+                          }`}>
                           {transaction.type === 'payment' || transaction.type === 'fee' ? '-' : '+'}
                           KSh {transaction.amount.toLocaleString()}
                         </span>
@@ -377,36 +605,99 @@ export default function ModernDashboard() {
             </Card>
           </TabsContent>
 
-          {/* Other tabs would continue here... */}
+          {/* My Loans / Payment Tab */}
           <TabsContent value="loans">
-            <div className="text-center py-12">
-              <CreditCard className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">Loans management coming soon...</p>
-            </div>
+            <Card className="glass-card border-0 shadow-xl">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2 text-primary">
+                  <CreditCard className="h-6 w-6 text-accent" />
+                  <span>Make a Payment</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-8">
+                <form onSubmit={handleStkPush} className="space-y-6">
+                  <div className="p-4 bg-muted/50 rounded-lg space-y-2">
+                    <div className="flex justify-between">
+                      <span>Paybill Number:</span>
+                      <span className="font-semibold">830685</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Account Number:</span>
+                      <span className="font-semibold">{user?.phoneNumber}</span>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="paymentAmount" className="text-primary font-semibold">
+                      Amount to Pay (KSh)
+                    </Label>
+                    <Input
+                      id="paymentAmount"
+                      name="paymentAmount"
+                      type="number"
+                      value={paymentAmount}
+                      onChange={(e) => setPaymentAmount(e.target.value)}
+                      placeholder="Enter amount"
+                      required
+                      className="h-12 bg-input-background/50 border-2 border-transparent focus:border-accent"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    className="w-full h-12 text-lg font-semibold bg-gradient-to-r from-accent to-orange-600 hover:from-orange-600 hover:to-accent shadow-lg glow-effect"
+                    disabled={isLoadingPayment}
+                  >
+                    {isLoadingPayment ? 'Processing...' : 'Pay with STK Push'}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
           </TabsContent>
 
+          {/* Apply for Loan Tab */}
           <TabsContent value="apply">
-            <div className="text-center py-12">
-              <PlusCircle className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">Loan application coming soon...</p>
-            </div>
+             <LoanApplicationForm setLoanData={setLoanData} setActiveTab={setActiveTab} user={user} />
           </TabsContent>
 
+          {/* Transactions Tab */}
           <TabsContent value="transactions">
-            <div className="text-center py-12">
-              <Activity className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">Transaction history coming soon...</p>
-            </div>
+            <Card className="glass-card border-0 shadow-xl">
+              <CardHeader>
+                <CardTitle>Transaction History</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {loanData.recentTransactions.map((transaction) => (
+                    <div key={transaction.id} className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="flex items-center space-x-4">
+                        {transaction.type === 'payment' ? (
+                          <ArrowUpRight className="h-5 w-5 text-red-500" />
+                        ) : (
+                          <ArrowDownRight className="h-5 w-5 text-green-500" />
+                        )}
+                        <div>
+                          <p className="font-medium">{transaction.description}</p>
+                          <p className="text-sm text-muted-foreground">{transaction.date}</p>
+                        </div>
+                      </div>
+                      <span className={`font-semibold ${transaction.type === 'payment' ? 'text-red-600' : 'text-green-600'}`}>
+                        {transaction.type === 'payment' || transaction.type === 'fee' ? '-' : '+'}
+                        KSh {transaction.amount.toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
 
+          {/* Profile Tab */}
           <TabsContent value="profile">
-            <div className="text-center py-12">
-              <User className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">Profile management coming soon...</p>
-            </div>
+            <ProfileManagement user={user} setUser={setUser} />
           </TabsContent>
         </Tabs>
       </main>
     </div>
+
   );
 }
+

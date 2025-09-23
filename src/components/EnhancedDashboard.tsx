@@ -1,24 +1,30 @@
-import { useState } from 'react';
+"use client";
+
+import React, { useState } from "react";
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
 import { Progress } from './ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { 
-  CreditCard, 
-  DollarSign, 
-  TrendingUp, 
-  Clock, 
-  CheckCircle, 
+import {
+  CreditCard,
+  DollarSign,
+  TrendingUp,
+  Clock,
+  CheckCircle,
   AlertCircle,
-  User,
+  User as UserIcon,
   FileText,
   Calendar,
   ArrowUpRight,
   ArrowDownRight,
   Wallet
 } from 'lucide-react';
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
+import { Label } from "./ui/label";
+import { Input } from "./ui/input";
 
+// Type Definitions
 interface User {
   id?: string;
   fullName?: string;
@@ -34,13 +40,24 @@ interface DashboardProps {
   onKYC?: () => void;
 }
 
+// Main Dashboard Component
 export default function EnhancedDashboard({ user, onLogout, onKYC }: DashboardProps) {
   const [activeTab, setActiveTab] = useState('overview');
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [recentActivity, setRecentActivity] = useState<string[]>([
+    "Loan disbursed: $500",
+  ]);
+  const [transactions, setTransactions] = useState<
+    { date: string; type: string; amount: string }[]
+  >([
+    { date: "2025-09-22", type: "Loan Disbursed", amount: "$500" },
+  ]);
+  const [toastMessage, setToastMessage] = useState("");
 
-  // Mock data for lending platform
   const loanData = {
     availableAmount: 50000,
-    loanlimit: 720,
+    creditScore: 720,
     activeLoan: {
       amount: 15000,
       remaining: 8500,
@@ -59,11 +76,67 @@ export default function EnhancedDashboard({ user, onLogout, onKYC }: DashboardPr
     ]
   };
 
-  const creditScoreColor = loanData.creditScore >= 700 ? 'text-green-600' : 
-                          loanData.creditScore >= 600 ? 'text-yellow-600' : 'text-red-600';
+  const creditScoreColor = loanData.creditScore >= 700 ? 'text-green-600' :
+    loanData.creditScore >= 600 ? 'text-yellow-600' : 'text-red-600';
+
+  const handlePaymentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const date = new Date().toISOString().split("T")[0];
+
+    // Update recent activity
+    setRecentActivity((prev) => [`Payment made: $${paymentAmount}`, ...prev]);
+
+    // Update transactions
+    setTransactions((prev) => [
+      { date, type: "Payment", amount: `$${paymentAmount}` },
+      ...prev,
+    ]);
+
+    // Show success toast
+    setToastMessage(`Payment successful ✅ $${paymentAmount}`);
+    setTimeout(() => setToastMessage(""), 3000);
+
+    // Close modal
+    setIsPaymentModalOpen(false);
+    setPaymentAmount("");
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-orange-50">
+      {/* Make Payment Modal (Radix Dialog Root) */}
+      <Dialog open={isPaymentModalOpen} onOpenChange={setIsPaymentModalOpen}>
+        <DialogContent className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white shadow-xl focus:outline-none p-6">
+  <DialogHeader>
+    <DialogTitle>Make Payment</DialogTitle>
+  </DialogHeader>
+  <form onSubmit={handlePaymentSubmit} className="space-y-4">
+    <div>
+      <label className="block text-sm font-medium">Payment Amount</label>
+      <input
+        type="number"
+        className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+        value={paymentAmount}
+        onChange={(e) => setPaymentAmount((e.target.value))}
+        required
+      />
+    </div>
+    <div className="flex justify-end space-x-2">
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => setIsPaymentModalOpen(false)}
+      >
+        Cancel
+      </Button>
+      <Button type="submit" className="bg-green-600 hover:bg-green-700 text-white">
+        Pay Now
+      </Button>
+    </div>
+  </form>
+</DialogContent>
+      </Dialog>
+
       {/* Enhanced Navigation */}
       <nav className="w-full bg-white/95 backdrop-blur-sm border-b border-border shadow-sm">
         <div className="max-w-7xl mx-auto px-6 py-4">
@@ -136,8 +209,8 @@ export default function EnhancedDashboard({ user, onLogout, onKYC }: DashboardPr
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-orange-100">Loan Limit</p>
-                      <p className="text-3xl font-bold">{loanData.creditScore}</p>
+                      <p className="text-orange-100">Credit Score</p>
+                      <p className={`text-3xl font-bold ${creditScoreColor}`}>{loanData.creditScore}</p>
                     </div>
                     <TrendingUp className="h-8 w-8 text-orange-200" />
                   </div>
@@ -189,8 +262,8 @@ export default function EnhancedDashboard({ user, onLogout, onKYC }: DashboardPr
                       <span>Paid Amount</span>
                       <span>KSh {(loanData.activeLoan.amount - loanData.activeLoan.remaining).toLocaleString()}</span>
                     </div>
-                    <Progress 
-                      value={((loanData.activeLoan.amount - loanData.activeLoan.remaining) / loanData.activeLoan.amount) * 100} 
+                    <Progress
+                      value={((loanData.activeLoan.amount - loanData.activeLoan.remaining) / loanData.activeLoan.amount) * 100}
                       className="h-3"
                     />
                   </div>
@@ -241,32 +314,55 @@ export default function EnhancedDashboard({ user, onLogout, onKYC }: DashboardPr
             </div>
           </TabsContent>
 
-          {/* Loans Tab */}
-          <TabsContent value="loans" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Loan History</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {loanData.loanHistory.map((loan) => (
-                    <div key={loan.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex items-center space-x-4">
-                        <div className={`w-3 h-3 rounded-full ${loan.status === 'Paid' ? 'bg-green-500' : 'bg-blue-500'}`}></div>
-                        <div>
-                          <p className="font-medium">KSh {loan.amount.toLocaleString()}</p>
-                          <p className="text-sm text-muted-foreground">{loan.date}</p>
-                        </div>
-                      </div>
-                      <Badge variant={loan.status === 'Paid' ? 'default' : 'secondary'}>
-                        {loan.status}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+         {/*  Loans Tab */}
+<TabsContent value="loans" className="space-y-6">
+  <Card>
+    <CardHeader>
+      <CardTitle>Loan History</CardTitle>
+    </CardHeader>
+    <CardContent>
+      <div className="space-y-4">
+        {loanData.loanHistory.map((loan) => (
+          <div
+            key={loan.id}
+            className="flex items-center justify-between p-4 border rounded-lg"
+          >
+            <div className="flex items-center space-x-4">
+              <div
+                className={`w-3 h-3 rounded-full ${
+                  loan.status === "Paid" ? "bg-green-500" : "bg-blue-500"
+                }`}
+              ></div>
+              <div>
+                <p className="font-medium">KSh {loan.amount.toLocaleString()}</p>
+                <p className="text-sm text-muted-foreground">{loan.date}</p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-3">
+              <Badge
+                variant={loan.status === "Paid" ? "default" : "secondary"}
+              >
+                {loan.status}
+              </Badge>
+
+              {/* Use DialogTrigger for Active loan */}
+              {loan.status === "Active" && (
+                <DialogTrigger asChild>
+                  <Button
+                    size="sm"
+                    className="bg-green-600 hover:bg-green-700 text-white"
+                  >
+                    Make Payment
+                  </Button>
+                </DialogTrigger>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </CardContent>
+  </Card>
+</TabsContent>
 
           {/* Apply for Loan Tab */}
           <TabsContent value="apply" className="space-y-6">
@@ -281,9 +377,13 @@ export default function EnhancedDashboard({ user, onLogout, onKYC }: DashboardPr
                   <p className="text-muted-foreground mb-6">
                     Based on your credit history, you qualify for up to KSh {loanData.availableAmount.toLocaleString()}
                   </p>
-                  <Button size="lg" className="bg-accent hover:bg-accent/90">
-                    Start Application
-                  </Button>
+
+                  {/* Use DialogTrigger asChild so this button opens the Radix dialog */}
+                  <DialogTrigger asChild>
+                    <Button size="lg" className="bg-accent hover:bg-accent/90">
+                      Make Payment
+                    </Button>
+                  </DialogTrigger>
                 </div>
               </CardContent>
             </Card>
@@ -297,21 +397,21 @@ export default function EnhancedDashboard({ user, onLogout, onKYC }: DashboardPr
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {loanData.recentTransactions.map((transaction) => (
-                    <div key={transaction.id} className="flex items-center justify-between p-4 border rounded-lg">
+                  {transactions.map((tx, index) => (
+                    <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="flex items-center space-x-4">
-                        {transaction.type === 'payment' ? (
+                        {tx.type === 'Payment' ? (
                           <ArrowUpRight className="h-5 w-5 text-red-500" />
                         ) : (
                           <ArrowDownRight className="h-5 w-5 text-green-500" />
                         )}
                         <div>
-                          <p className="font-medium">{transaction.description}</p>
-                          <p className="text-sm text-muted-foreground">{transaction.date}</p>
+                          <p className="font-medium">{tx.type}</p>
+                          <p className="text-sm text-muted-foreground">{tx.date}</p>
                         </div>
                       </div>
-                      <span className={`font-semibold ${transaction.type === 'payment' ? 'text-red-600' : 'text-green-600'}`}>
-                        {transaction.type === 'payment' ? '-' : '+'}KSh {transaction.amount.toLocaleString()}
+                      <span className={`font-semibold ${tx.type === 'Payment' ? 'text-red-600' : 'text-green-600'}`}>
+                        {tx.amount}
                       </span>
                     </div>
                   ))}
@@ -321,6 +421,13 @@ export default function EnhancedDashboard({ user, onLogout, onKYC }: DashboardPr
           </TabsContent>
         </Tabs>
       </main>
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-5 right-5 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg">
+          {toastMessage}
+        </div>
+      )}
     </div>
   );
 }
